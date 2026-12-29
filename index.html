@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Petualangan Metamorfosis — Game Edukasi Kelas 3 SD</title>
+  <meta name="description" content="Video game edukasi interaktif tentang metamorfosis hewan (kupu-kupu, katak, dan belalang) untuk siswa kelas 3 SD." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Living Game Canvas -->
+    <canvas id="gameCanvas" aria-label="Area Permainan Petualangan Metamorfosis"></canvas>
+
+    <!-- HUD (shown during active gameplay) -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="hud-pill hearts-pill" id="hudHearts" aria-label="Nyawa"></div>
+        <div class="hud-pill score-pill">
+          <span class="pill-icon" aria-hidden="true">⭐</span>
+          <span id="hudScore">0</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="cycle-strip" id="cycleStrip" aria-label="Tahap Metamorfosis"></div>
+        <div class="goal-bar-wrap">
+          <div class="goal-bar-fill" id="goalBarFill"></div>
+          <span class="goal-bar-text" id="goalBarText">Kumpulkan 0/5</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btnSound" class="icon-btn" type="button" title="Suara" aria-label="Atur Suara">🔊</button>
+        <button id="btnPause" class="icon-btn" type="button" title="Jeda" aria-label="Jeda Game">⏸️</button>
+      </div>
+    </header>
+
+    <!-- Mission Banner (brief toast inside gameplay) -->
+    <div id="missionBanner" class="mission-banner hidden" role="status" aria-live="polite">
+      <span id="missionBadge" class="mission-badge">Tahap 1</span>
+      <span id="missionText">Kumpulkan embun pagi!</span>
+    </div>
+
+    <!-- Evolution Overlay (celebration flash when animal evolves) -->
+    <div id="evolveOverlay" class="evolve-overlay hidden">
+      <div class="evolve-card">
+        <div class="evolve-rays"></div>
+        <div class="evolve-label">EVOLUSI! ✨</div>
+        <div class="evolve-emoji" id="evolveEmoji">🐛</div>
+        <h2 id="evolveTitle">Menjadi Ulat!</h2>
+        <p id="evolveDesc">Sekarang waktunya makan daun segar supaya cepat besar!</p>
+        <button id="btnEvolveNext" class="btn btn-primary btn-lg" type="button">LANJUT! ▶</button>
+      </div>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <section id="titleScreen" class="overlay-screen">
+      <div class="title-card">
+        <div class="title-tag">IPAS Kelas 3 SD • Video Game Edukasi</div>
+        <h1 class="game-title">
+          <span class="title-top">Petualangan</span>
+          <span class="title-bottom">Metamorfosis</span>
+        </h1>
+        <p class="title-subtitle">
+          Ayo bermain, makan, berenang, dan terbang sambil belajar perubahan bentuk hewan!
+        </p>
+
+        <div class="title-actions">
+          <button id="btnPlay" class="btn btn-primary btn-xl" type="button">MAIN! ▶</button>
+          <div class="title-secondary-row">
+            <button id="btnLevels" class="btn btn-sky" type="button">🐾 Pilih Hewan</button>
+            <button id="btnLearn" class="btn btn-berry" type="button">📘 Belajar Siklus</button>
+          </div>
+        </div>
+
+        <div class="title-progress">
+          <span id="totalStarsLabel">⭐ Bintang Kamu: 0 / 9</span>
+          <span class="dot-sep">•</span>
+          <span>Kontrol: Panah / WASD / Spasi</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Level Select Screen -->
+    <section id="levelScreen" class="overlay-screen hidden">
+      <div class="panel-card panel-wide">
+        <div class="panel-header">
+          <h2>Pilih Petualangan Hewan</h2>
+          <button id="btnCloseLevels" class="icon-btn" type="button" aria-label="Tutup">✖</button>
+        </div>
+        <div class="level-grid" id="levelGrid"></div>
+        <div class="panel-footer">
+          <button id="btnBackTitleFromLevels" class="btn btn-soft" type="button">⬅ Kembali</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Encyclopedia / Learn Screen -->
+    <section id="learnScreen" class="overlay-screen hidden">
+      <div class="panel-card panel-wide">
+        <div class="panel-header">
+          <h2>Buku Mini Metamorfosis</h2>
+          <button id="btnCloseLearn" class="icon-btn" type="button" aria-label="Tutup">✖</button>
+        </div>
+        <div class="learn-compare">
+          <div class="compare-box compare-perfect">
+            <h3>🦋 Metamorfosis Sempurna</h3>
+            <p>Bentuk tubuh hewan <strong>sangat berubah</strong> dari kecil sampai dewasa dan melewati tahap <strong>Kepompong (Pupa)</strong> atau <strong>Berudu</strong>.</p>
+            <div class="compare-examples">Contoh: Kupu-kupu, Katak, Nyamuk, Lebah</div>
+          </div>
+          <div class="compare-box compare-imperfect">
+            <h3>🦗 Metamorfosis Tidak Sempurna</h3>
+            <p>Bentuk anak (<strong>Nimfa</strong>) sudah <strong>mirip induknya</strong>, hanya belum bersayap. <strong>Tidak ada kepompong!</strong></p>
+            <div class="compare-examples">Contoh: Belalang, Kecoa, Capung, Jangkrik</div>
+          </div>
+        </div>
+        <div class="learn-tabs" id="learnTabs"></div>
+        <div class="learn-content" id="learnContent"></div>
+        <div class="panel-footer">
+          <button id="btnBackTitleFromLearn" class="btn btn-soft" type="button">⬅ Kembali</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- End-of-Level Quiz Overlay -->
+    <section id="quizScreen" class="overlay-screen hidden">
+      <div class="panel-card quiz-card">
+        <div class="quiz-header">
+          <span class="quiz-pill" id="quizProgress">Kuis Ceria 1/2</span>
+          <span class="quiz-score" id="quizBonusLabel">Bonus Bintang!</span>
+        </div>
+        <div class="quiz-emoji" id="quizEmoji">🦋</div>
+        <h2 class="quiz-question" id="quizQuestion">Pertanyaan...</h2>
+        <div class="quiz-options" id="quizOptions"></div>
+        <div class="quiz-feedback hidden" id="quizFeedback"></div>
+        <button id="btnQuizNext" class="btn btn-primary btn-lg hidden" type="button">Lanjut ▶</button>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="pauseScreen" class="overlay-screen hidden">
+      <div class="panel-card pause-card">
+        <h2>Permainan Dijeda ⏸️</h2>
+        <p id="pauseMeta">Kupu-kupu • Tahap 1</p>
+        <div class="pause-actions">
+          <button id="btnResume" class="btn btn-primary btn-lg" type="button">Lanjut Main ▶</button>
+          <button id="btnRestartLevel" class="btn btn-sky" type="button">Ulangi Hewan Ini ↺</button>
+          <button id="btnQuitToTitle" class="btn btn-soft" type="button">Menu Utama 🏠</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Level Complete / Victory Screen -->
+    <section id="resultScreen" class="overlay-screen hidden">
+      <div class="panel-card result-card">
+        <div class="result-badge" id="resultBadge">HORE! HEBAT!</div>
+        <div class="result-stars" id="resultStars">⭐⭐⭐</div>
+        <h2 id="resultTitle">Siklus Kupu-kupu Selesai!</h2>
+        <p id="resultSummary">Kamu sudah berhasil melewati semua tahap metamorfosis!</p>
+        <div class="result-cycle" id="resultCycle"></div>
+        <div class="result-stats">
+          <div class="stat-box">
+            <span class="stat-label">Skor Akhir</span>
+            <span class="stat-value" id="resultScore">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Kuis Benar</span>
+            <span class="stat-value" id="resultQuiz">2/2</span>
+          </div>
+        </div>
+        <div class="result-actions">
+          <button id="btnNextLevel" class="btn btn-primary btn-lg" type="button">Hewan Berikutnya ▶</button>
+          <button id="btnReplayLevel" class="btn btn-sky" type="button">Main Lagi ↺</button>
+          <button id="btnResultMenu" class="btn btn-soft" type="button">Menu Utama</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay (forgiving retry) -->
+    <section id="gameOverScreen" class="overlay-screen hidden">
+      <div class="panel-card pause-card">
+        <div class="gameover-emoji">💪</div>
+        <h2>Jangan Menyerah!</h2>
+        <p id="gameOverMsg">Yuk coba lagi dari awal tahap ini, kamu pasti bisa!</p>
+        <div class="pause-actions">
+          <button id="btnRetryStage" class="btn btn-primary btn-lg" type="button">Coba Lagi Tahap Ini ↺</button>
+          <button id="btnRetryMenu" class="btn btn-soft" type="button">Menu Utama</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Touch / Mobile Controls -->
+    <div id="touchControls" class="touch-controls hidden" aria-label="Kontrol Sentuh">
+      <div class="touch-dpad">
+        <button id="touchLeft" class="touch-btn" type="button" aria-label="Kiri">◀</button>
+        <button id="touchRight" class="touch-btn" type="button" aria-label="Kanan">▶</button>
+      </div>
+      <div class="touch-actions">
+        <button id="touchDown" class="touch-btn touch-btn-sm" type="button" aria-label="Turun">▼</button>
+        <button id="touchJump" class="touch-btn touch-btn-action" type="button" aria-label="Lompat / Aksi">▲</button>
+      </div>
+    </div>
+
+    <!-- Subtle Keyboard Hint at bottom during gameplay on desktop -->
+    <div id="controlHint" class="control-hint hidden">
+      <span id="controlHintText">← → Bergerak • Spasi / ↑ Lompat</span>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="audio.js"></script>
+  <script src="renderer.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
